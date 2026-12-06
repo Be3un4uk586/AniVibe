@@ -422,3 +422,35 @@ async function openRandom() {
 }
 
 initPortal();
+
+let liveTimer = null;
+function openLiveSearch() {
+  document.getElementById("liveSearchModal").classList.remove("hidden");
+  const inp = document.getElementById("liveSearchInput");
+  inp.value = document.getElementById("searchInput").value;
+  setTimeout(() => inp.focus(), 50);
+  if (inp.value.trim()) onLiveSearchInput();
+}
+function closeLiveSearch() { document.getElementById("liveSearchModal").classList.add("hidden"); }
+function onLiveSearchInput() {
+  clearTimeout(liveTimer);
+  const q = document.getElementById("liveSearchInput").value.trim();
+  const box = document.getElementById("liveSearchResults");
+  if (!q) { box.innerHTML = '<div style="padding:20px;text-align:center;color:#64748b;font-size:13.5px;">Начните вводить название...</div>'; return; }
+  box.innerHTML = '<div style="padding:20px;text-align:center;color:#38bdf8;font-size:13.5px;">Поиск...</div>';
+  liveTimer = setTimeout(async () => {
+    const data = await (await fetch("/api/animes?search=" + encodeURIComponent(q) + "&limit=12")).json();
+    if (!data || !data.length) { box.innerHTML = '<div style="padding:20px;text-align:center;color:#64748b;">Ничего не найдено</div>'; return; }
+    box.innerHTML = "";
+    data.forEach(a => {
+      const el = document.createElement("div");
+      el.className = "sr-item";
+      el.onclick = () => { closeLiveSearch(); openWatch(a.id); };
+      const yr = a.aired_on ? a.aired_on.slice(0, 4) : "2026";
+      el.innerHTML = `<img src="${getImg(a)}" alt="" /><div style="min-width:0;flex:1;"><div style="font-size:14.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${a.russian || a.name}</div><div style="font-size:12px;color:#94a3b8;margin-top:3px;"><span style="color:#facc15;">★ ${a.score || "—"}</span> • <span style="color:#38bdf8;">${yr}</span> • ${(a.kind || "TV").toUpperCase()}</div></div>`;
+      box.appendChild(el);
+    });
+  }, 320);
+}
+document.getElementById("searchInput").addEventListener("focus", openLiveSearch);
+document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openLiveSearch(); } });

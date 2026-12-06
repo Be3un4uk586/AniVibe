@@ -171,6 +171,17 @@
     </div>
   </div>
 
+  
+  <div id="liveSearchModal" class="modal-backdrop hidden" style="align-items:flex-start;padding-top:80px;" onclick="if(event.target===this) closeLiveSearch()">
+    <div class="search-modal">
+      <div class="search-modal-head">
+        <svg class="ico" style="color:#38bdf8;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="liveSearchInput" type="text" placeholder="Введите название аниме..." oninput="onLiveSearchInput()" onkeydown="if(event.key==='Escape') closeLiveSearch()" />
+        <button class="modal-close" style="position:static;" onclick="closeLiveSearch()">✕</button>
+      </div>
+      <div id="liveSearchResults" class="search-results-list"><div style="padding:20px;text-align:center;color:#64748b;font-size:13.5px;">Начните вводить название для мгновенного поиска...</div></div>
+    </div>
+  </div>
   <script src="/static/app.js"></script>
 </body>
 </html>

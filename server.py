@@ -139,24 +139,32 @@ async def add_comment(data: CommentRequest):
         conn.execute("INSERT INTO comments (anime_id, username, avatar, text, created_at) VALUES (?, ?, ?, ?, ?)", (data.anime_id, data.username, data.avatar, data.text, data.created_at))
     return {"ok": True}
 
+async def shiki_get(endpoint: str, params: dict = None):
+    hdrs = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/122.0.0.0 Safari/537.36", "Accept": "application/json"}
+    for host in ["https://shikimori.one", "https://shikimori.me"]:
+        try:
+            async with httpx.AsyncClient(timeout=12.0, headers=hdrs, follow_redirects=True) as client:
+                r = await client.get(f"{host}{endpoint}", params=params)
+                if r.status_code == 200:
+                    return r.json()
+        except Exception:
+            continue
+    return []
+
 @app.get("/api/animes")
 async def get_animes(order: str = "popularity", status: str = "", genre: str = "", search: str = "", limit: int = 20):
     params = {"order": order, "limit": limit}
     if status: params["status"] = status
     if genre: params["genre"] = genre
     if search: params["search"] = search
-    async with httpx.AsyncClient(timeout=12.0, headers=HEADERS) as client:
-        r = await client.get(f"{SHIKI_API}/animes", params=params)
-        return JSONResponse(content=r.json())
+    return JSONResponse(content=await shiki_get("/animes", params))
 
 @app.get("/api/animes/{anime_id}")
 async def get_anime_detail(anime_id: int):
-    async with httpx.AsyncClient(timeout=12.0, headers=HEADERS) as client:
-        r = await client.get(f"{SHIKI_API}/animes/{anime_id}")
-        return JSONResponse(content=r.json())
+    res = await shiki_get(f"/animes/{anime_id}")
+    return JSONResponse(content=res if isinstance(res, dict) else {})
 
 @app.get("/api/calendar")
 async def get_calendar():
-    async with httpx.AsyncClient(timeout=12.0, headers=HEADERS) as client:
-        r = await client.get(f"{SHIKI_API}/calendar")
-        return JSONResponse(content=r.json())
+    res = await shiki_get("/calendar")
+    return JSONResponse(content=res if isinstance(res, list) else [])
