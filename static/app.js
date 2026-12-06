@@ -5,6 +5,94 @@ let activeAnime = null;
 let currentDub = "AniLibria";
 let currentEp = 1;
 let calendarData = [];
+let authMode = "login";
+
+function getUser() {
+  return JSON.parse(localStorage.getItem("tsukitv_user") || "null");
+}
+
+function renderAuthHeader() {
+  const area = document.getElementById("authArea");
+  const u = getUser();
+  area.innerHTML = "";
+  if (u) {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "display:flex;align-items:center;gap:10px;";
+    const badge = document.createElement("div");
+    badge.style.cssText = "background:#101624;border:1px solid rgba(56,189,248,0.25);padding:7px 14px;border-radius:10px;font-size:13px;font-weight:700;color:#38bdf8;";
+    badge.textContent = u.username;
+    const outBtn = document.createElement("button");
+    outBtn.className = "btn-glass";
+    outBtn.style.padding = "7px 12px";
+    outBtn.textContent = "Выйти";
+    outBtn.onclick = function() {
+      localStorage.removeItem("tsukitv_user");
+      renderAuthHeader();
+    };
+    wrap.appendChild(badge);
+    wrap.appendChild(outBtn);
+    area.appendChild(wrap);
+  } else {
+    const btn = document.createElement("button");
+    btn.className = "btn-accent";
+    btn.textContent = "Войти";
+    btn.onclick = function() { openAuthModal("login"); };
+    area.appendChild(btn);
+  }
+}
+
+function openAuthModal(mode) {
+  authMode = mode || "login";
+  document.getElementById("authError").textContent = "";
+  const isReg = authMode === "register";
+  document.getElementById("regNameGroup").classList.toggle("hidden", !isReg);
+  document.getElementById("authModalTitle").textContent = isReg ? "Создать аккаунт" : "Вход в аккаунт";
+  document.getElementById("authModalSub").textContent = isReg ? "Заполни поля для регистрации на TsukiTV" : "Введи свои данные для доступа";
+  document.getElementById("authSubmitBtn").textContent = isReg ? "Зарегистрироваться" : "Войти";
+  document.getElementById("authSwitchText").textContent = isReg ? "Уже есть аккаунт?" : "Впервые здесь?";
+  document.getElementById("authSwitchBtn").textContent = isReg ? "Войти" : "Создать аккаунт";
+  document.getElementById("authModal").classList.remove("hidden");
+}
+
+function closeAuthModal() {
+  document.getElementById("authModal").classList.add("hidden");
+}
+
+function toggleAuthMode() {
+  openAuthModal(authMode === "login" ? "register" : "login");
+}
+
+async function submitAuth() {
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value.trim();
+  const username = document.getElementById("authUsername").value.trim();
+  const errEl = document.getElementById("authError");
+  errEl.textContent = "";
+
+  if (!email || !password) {
+    errEl.textContent = "Введите Email и пароль";
+    return;
+  }
+
+  const endpoint = authMode === "register" ? "/api/register" : "/api/login";
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: username, email: email, password: password })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errEl.textContent = data.detail || "Ошибка авторизации";
+      return;
+    }
+    localStorage.setItem("tsukitv_user", JSON.stringify(data));
+    renderAuthHeader();
+    closeAuthModal();
+  } catch (e) {
+    errEl.textContent = "Ошибка соединения с сервером";
+  }
+}
 
 function getImg(item) {
   if (!item || !item.image) return "";
@@ -17,7 +105,7 @@ function cleanText(t) {
 }
 
 function getBookmarks() {
-  return JSON.parse(localStorage.getItem("anivibe_server_bm") || "{}");
+  return JSON.parse(localStorage.getItem("tsukitv_bookmarks") || "{}");
 }
 
 function updateBmBadge() {
@@ -52,10 +140,8 @@ function showView(id) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function goHome() {
-  showView("viewHome");
-}
-
+function goHome() { showView("viewHome"); }
+function showScheduleView() { showView("viewSchedule"); }
 function scrollRow(rowId, dx) {
   const el = document.getElementById(rowId);
   if (el) el.scrollBy({ left: dx, behavior: "smooth" });
@@ -81,7 +167,16 @@ function createCard(item) {
 
   const play = document.createElement("div");
   play.className = "play-circle";
-  play.textContent = "▶";
+  const svgNS = "http://w3.org";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "20");
+  svg.setAttribute("height", "20");
+  svg.setAttribute("fill", "currentColor");
+  const poly = document.createElementNS(svgNS, "polygon");
+  poly.setAttribute("points", "6 4 20 12 6 20 6 4");
+  svg.appendChild(poly);
+  play.appendChild(svg);
   thumb.appendChild(play);
 
   if (item.score && item.score !== "0.0") {
@@ -103,23 +198,19 @@ function createCard(item) {
 
   const meta = document.createElement("div");
   meta.className = "card-meta";
-  const yr = item.aired_on ? item.aired_on.slice(0, 4) : "2026";
   const yrSpan = document.createElement("span");
   yrSpan.className = "meta-year";
-  yrSpan.textContent = yr;
-
+  yrSpan.textContent = item.aired_on ? item.aired_on.slice(0, 4) : "2026";
   const kindSpan = document.createElement("span");
   kindSpan.textContent = " • " + formatKind(item.kind);
 
   meta.appendChild(yrSpan);
   meta.appendChild(kindSpan);
-
   card.appendChild(thumb);
   card.appendChild(title);
   card.appendChild(meta);
   return card;
 }
-
 async function renderHeroSlide(idx) {
   if (!heroSlides.length) return;
   heroIndex = (idx + heroSlides.length) % heroSlides.length;
@@ -152,7 +243,9 @@ async function renderHeroSlide(idx) {
   document.getElementById("heroWatchBtn").onclick = function() { openWatch(full.id); };
   document.getElementById("heroMoreBtn").onclick = function() { openWatch(full.id); };
 }
+
 async function initPortal() {
+  renderAuthHeader();
   updateBmBadge();
   try {
     const ongoings = await (await fetch("/api/animes?status=ongoing&order=popularity&limit=15")).json();
@@ -200,10 +293,6 @@ async function initPortal() {
   }
 }
 
-function showScheduleView() {
-  showView("viewSchedule");
-}
-
 function setupCalendar() {
   const names = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
   const weekOrder = new Array(1, 2, 3, 4, 5, 6, 0);
@@ -248,7 +337,6 @@ function renderDay(dayIdx) {
 
     const info = document.createElement("div");
     info.style.cssText = "min-width:0;flex:1;";
-
     const title = document.createElement("div");
     title.style.cssText = "font-size:13.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
     title.textContent = a.russian || a.name;
@@ -264,7 +352,6 @@ function renderDay(dayIdx) {
     list.appendChild(el);
   });
 }
-
 async function openWatch(id) {
   showView("viewWatch");
   const item = await (await fetch("/api/animes/" + id)).json();
@@ -292,7 +379,7 @@ async function openWatch(id) {
   document.getElementById("watchSelect").value = (bm[item.id] && bm[item.id].status) || "";
 
   renderPlayer(item);
-  renderComments(item.id);
+  loadServerComments(item.id);
 }
 
 function renderPlayer(item) {
@@ -334,8 +421,8 @@ function renderPlayer(item) {
     pBox.appendChild(ifr);
   } else {
     const msg = document.createElement("div");
-    msg.style.cssText = "text-align:center;padding:20px;color:#f1f5f9;";
-    msg.textContent = "▶ " + (item.russian || item.name) + " — " + currentEp + " серия (" + currentDub + ")";
+    msg.style.cssText = "text-align:center;padding:20px;color:#f1f5f9;font-weight:700;";
+    msg.textContent = (item.russian || item.name) + " — " + currentEp + " серия (" + currentDub + ")";
     pBox.appendChild(msg);
   }
 }
@@ -346,38 +433,58 @@ function saveBookmark() {
   const bm = getBookmarks();
   if (!val) delete bm[activeAnime.id];
   else bm[activeAnime.id] = { status: val, anime: activeAnime };
-  localStorage.setItem("anivibe_server_bm", JSON.stringify(bm));
+  localStorage.setItem("tsukitv_bookmarks", JSON.stringify(bm));
   updateBmBadge();
 }
 
-function renderComments(id) {
-  const all = JSON.parse(localStorage.getItem("anivibe_server_comments") || "{}");
-  const list = all[id] || [];
+async function loadServerComments(id) {
   const box = document.getElementById("commentsBox");
   box.innerHTML = "";
-  if (!list.length) {
-    box.textContent = "Комментариев пока нет.";
-    return;
-  }
-  list.forEach(function(c) {
-    const item = document.createElement("div");
-    item.style.cssText = "background:#141c2e;padding:12px;border-radius:10px;margin-bottom:8px;border:1px solid rgba(56,189,248,0.12);";
-    item.textContent = "Зритель (" + c.date + "): " + c.text;
-    box.appendChild(item);
-  });
+  try {
+    const list = await (await fetch("/api/comments/" + id)).json();
+    if (!list.length) {
+      box.textContent = "Комментариев пока нет. Будьте первым.";
+      return;
+    }
+    list.forEach(function(c) {
+      const item = document.createElement("div");
+      item.style.cssText = "background:#141c2e;padding:12px 14px;border-radius:12px;margin-bottom:8px;border:1px solid rgba(56,189,248,0.12);";
+      const head = document.createElement("div");
+      head.style.cssText = "font-size:12px;font-weight:700;color:#38bdf8;margin-bottom:4px;";
+      head.textContent = c.username + " • " + c.date;
+      const body = document.createElement("div");
+      body.style.cssText = "font-size:13.5px;color:#e2e8f0;";
+      body.textContent = c.text;
+      item.appendChild(head);
+      item.appendChild(body);
+      box.appendChild(item);
+    });
+  } catch (e) {}
 }
 
-function postComment() {
+async function postComment() {
   if (!activeAnime) return;
+  const u = getUser();
+  if (!u) {
+    openAuthModal("login");
+    return;
+  }
   const inp = document.getElementById("commentInput");
   const txt = inp.value.trim();
   if (!txt) return;
-  const all = JSON.parse(localStorage.getItem("anivibe_server_comments") || "{}");
-  if (!all[activeAnime.id]) all[activeAnime.id] = [];
-  all[activeAnime.id].unshift({ text: txt, date: new Date().toLocaleString("ru-RU") });
-  localStorage.setItem("anivibe_server_comments", JSON.stringify(all));
+
+  await fetch("/api/comments", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      anime_id: activeAnime.id,
+      username: u.username,
+      text: txt,
+      created_at: new Date().toLocaleString("ru-RU")
+    })
+  });
   inp.value = "";
-  renderComments(activeAnime.id);
+  loadServerComments(activeAnime.id);
 }
 
 async function openCatalog(order, title) {
@@ -434,4 +541,3 @@ async function openRandom() {
 }
 
 initPortal();
-
