@@ -24,9 +24,29 @@ function updateBmBadge() {
   document.getElementById("bmBadge").textContent = Object.keys(getBookmarks()).length;
 }
 
+function toggleNavMenu(e) {
+  e.stopPropagation();
+  document.getElementById("navDropdown").classList.toggle("hidden");
+}
+
+function closeDropdownOutside() {
+  const menu = document.getElementById("navDropdown");
+  if (menu && !menu.classList.contains("hidden")) {
+    menu.classList.add("hidden");
+  }
+}
+
+document.addEventListener("keydown", function(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    document.getElementById("searchInput").focus();
+  }
+});
+
 function showView(id) {
-  ["viewHome", "viewWatch", "viewCatalog"].forEach(function(v) {
-    document.getElementById(v).classList.add("hidden");
+  ["viewHome", "viewSchedule", "viewWatch", "viewCatalog"].forEach(function(v) {
+    const el = document.getElementById(v);
+    if (el) el.classList.add("hidden");
   });
   document.getElementById(id).classList.remove("hidden");
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -34,6 +54,16 @@ function showView(id) {
 
 function goHome() {
   showView("viewHome");
+}
+
+function scrollRow(rowId, dx) {
+  const el = document.getElementById(rowId);
+  if (el) el.scrollBy({ left: dx, behavior: "smooth" });
+}
+
+function formatKind(k) {
+  const map = { tv: "ТВ Сериал", movie: "Фильм", ova: "OVA", ona: "ONA", special: "Спешл" };
+  return map[k] || "ТВ Сериал";
 }
 
 function createCard(item) {
@@ -49,32 +79,44 @@ function createCard(item) {
   img.loading = "lazy";
   thumb.appendChild(img);
 
-  if (item.score && item.score !== "0.0") {
-    const score = document.createElement("span");
-    score.className = "badge-score";
-    score.textContent = "★ " + item.score;
-    thumb.appendChild(score);
-  }
+  const play = document.createElement("div");
+  play.className = "play-circle";
+  play.textContent = "▶";
+  thumb.appendChild(play);
 
-  const ep = document.createElement("span");
-  ep.className = "badge-ep";
-  ep.textContent = item.status === "ongoing"
-    ? item.episodes_aired + " / " + (item.episodes || "?") + " эп."
-    : (item.episodes || "?") + " эп.";
-  thumb.appendChild(ep);
+  if (item.score && item.score !== "0.0") {
+    const pill = document.createElement("div");
+    pill.className = "rating-pill";
+    const star = document.createElement("span");
+    star.className = "rating-star";
+    star.textContent = "★";
+    const val = document.createElement("span");
+    val.textContent = item.score;
+    pill.appendChild(star);
+    pill.appendChild(val);
+    thumb.appendChild(pill);
+  }
 
   const title = document.createElement("div");
   title.className = "card-title";
   title.textContent = item.russian || item.name;
 
-  const sub = document.createElement("div");
-  sub.className = "card-meta";
-  const yr = item.aired_on ? item.aired_on.slice(0, 4) : "";
-  sub.textContent = (item.kind || "TV").toUpperCase() + (yr ? " • " + yr : "");
+  const meta = document.createElement("div");
+  meta.className = "card-meta";
+  const yr = item.aired_on ? item.aired_on.slice(0, 4) : "2026";
+  const yrSpan = document.createElement("span");
+  yrSpan.className = "meta-year";
+  yrSpan.textContent = yr;
+
+  const kindSpan = document.createElement("span");
+  kindSpan.textContent = " • " + formatKind(item.kind);
+
+  meta.appendChild(yrSpan);
+  meta.appendChild(kindSpan);
 
   card.appendChild(thumb);
   card.appendChild(title);
-  card.appendChild(sub);
+  card.appendChild(meta);
   return card;
 }
 
@@ -110,30 +152,56 @@ async function renderHeroSlide(idx) {
   document.getElementById("heroWatchBtn").onclick = function() { openWatch(full.id); };
   document.getElementById("heroMoreBtn").onclick = function() { openWatch(full.id); };
 }
-
 async function initPortal() {
   updateBmBadge();
   try {
-    const ongoings = await (await fetch("/api/animes?status=ongoing&order=popularity&limit=18")).json();
+    const ongoings = await (await fetch("/api/animes?status=ongoing&order=popularity&limit=15")).json();
     if (ongoings && ongoings.length) {
       heroSlides = ongoings.slice(0, 5);
       renderHeroSlide(0);
 
-      const ongGrid = document.getElementById("ongoingGrid");
-      ongGrid.innerHTML = "";
-      ongoings.forEach(function(a) { ongGrid.appendChild(createCard(a)); });
+      const r1 = document.getElementById("rowOngoing");
+      r1.innerHTML = "";
+      ongoings.forEach(function(a) { r1.appendChild(createCard(a)); });
+
+      const r2 = document.getElementById("rowNewPop");
+      r2.innerHTML = "";
+      ongoings.slice().reverse().forEach(function(a) { r2.appendChild(createCard(a)); });
     }
 
-    const tops = await (await fetch("/api/animes?order=ranked&limit=18")).json();
-    const topGrid = document.getElementById("topGrid");
-    topGrid.innerHTML = "";
-    tops.forEach(function(a) { topGrid.appendChild(createCard(a)); });
+    const recent = await (await fetch("/api/animes?order=aired_on&limit=15")).json();
+    const r3 = document.getElementById("rowEpisodes");
+    r3.innerHTML = "";
+    recent.forEach(function(a) { r3.appendChild(createCard(a)); });
+
+    const allTime = await (await fetch("/api/animes?order=popularity&limit=15")).json();
+    const r4 = document.getElementById("rowAllTime");
+    r4.innerHTML = "";
+    allTime.forEach(function(a) { r4.appendChild(createCard(a)); });
+
+    const tops = await (await fetch("/api/animes?order=ranked&limit=12")).json();
+    const r5 = document.getElementById("rowTop100");
+    r5.innerHTML = "";
+    tops.forEach(function(a, i) {
+      const wrap = document.createElement("div");
+      wrap.className = "top-item-wrap";
+      const num = document.createElement("div");
+      num.className = "big-rank-num";
+      num.textContent = i + 1;
+      wrap.appendChild(num);
+      wrap.appendChild(createCard(a));
+      r5.appendChild(wrap);
+    });
 
     calendarData = await (await fetch("/api/calendar")).json();
     setupCalendar();
   } catch (err) {
     console.error("Ошибка загрузки:", err);
   }
+}
+
+function showScheduleView() {
+  showView("viewSchedule");
 }
 
 function setupCalendar() {
@@ -155,12 +223,13 @@ function setupCalendar() {
   });
   renderDay(today);
 }
+
 function renderDay(dayIdx) {
   const list = document.getElementById("scheduleList");
   list.innerHTML = "";
   const items = calendarData.filter(function(x) {
     return new Date(x.next_episode_at).getDay() === dayIdx;
-  }).slice(0, 8);
+  }).slice(0, 12);
 
   if (!items.length) {
     list.textContent = "На этот день релизов нет.";
@@ -185,7 +254,7 @@ function renderDay(dayIdx) {
     title.textContent = a.russian || a.name;
 
     const epTime = document.createElement("div");
-    epTime.style.cssText = "font-size:12px;color:#a855f7;font-weight:700;margin-top:2px;";
+    epTime.style.cssText = "font-size:12px;color:#38bdf8;font-weight:700;margin-top:2px;";
     epTime.textContent = x.next_episode + " серия • в " + t;
 
     info.appendChild(title);
@@ -265,7 +334,7 @@ function renderPlayer(item) {
     pBox.appendChild(ifr);
   } else {
     const msg = document.createElement("div");
-    msg.style.cssText = "text-align:center;padding:20px;color:#e4e4e7;";
+    msg.style.cssText = "text-align:center;padding:20px;color:#f1f5f9;";
     msg.textContent = "▶ " + (item.russian || item.name) + " — " + currentEp + " серия (" + currentDub + ")";
     pBox.appendChild(msg);
   }
@@ -292,7 +361,7 @@ function renderComments(id) {
   }
   list.forEach(function(c) {
     const item = document.createElement("div");
-    item.style.cssText = "background:#191c20;padding:12px;border-radius:10px;margin-bottom:8px;border:1px solid rgba(255,255,255,0.06);";
+    item.style.cssText = "background:#141c2e;padding:12px;border-radius:10px;margin-bottom:8px;border:1px solid rgba(56,189,248,0.12);";
     item.textContent = "Зритель (" + c.date + "): " + c.text;
     box.appendChild(item);
   });
@@ -321,17 +390,6 @@ async function openCatalog(order, title) {
     ? "/api/animes?status=ongoing&order=popularity&limit=30"
     : "/api/animes?order=" + order + "&limit=30";
   const data = await (await fetch(url)).json();
-  grid.innerHTML = "";
-  data.forEach(function(a) { grid.appendChild(createCard(a)); });
-}
-
-async function filterGenre(genreId, name) {
-  showView("viewCatalog");
-  document.getElementById("listTabs").classList.add("hidden");
-  document.getElementById("catTitle").textContent = "Жанр: " + name;
-  const grid = document.getElementById("catalogGrid");
-  grid.textContent = "Загрузка...";
-  const data = await (await fetch("/api/animes?genre=" + genreId + "&order=popularity&limit=30")).json();
   grid.innerHTML = "";
   data.forEach(function(a) { grid.appendChild(createCard(a)); });
 }
@@ -376,3 +434,4 @@ async function openRandom() {
 }
 
 initPortal();
+

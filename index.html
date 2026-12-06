@@ -6,48 +6,71 @@
   <title>AniVibe — Смотреть аниме онлайн</title>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
-<body>
+<body onclick="closeDropdownOutside(event)">
   <header class="navbar">
     <div class="nav-inner">
-      <div style="display:flex;align-items:center;gap:20px;">
+      <div style="display:flex;align-items:center;gap:16px;">
         <div class="brand" onclick="goHome()">
           <div class="brand-logo">AV</div>
           <div class="brand-text">Ani<span>Vibe</span></div>
         </div>
+
         <nav class="nav-icons">
-          <button class="icon-nav-btn active" onclick="goHome()">Главная</button>
-          <button class="icon-nav-btn" onclick="openCatalog('popularity', 'Каталог аниме')">Каталог</button>
-          <button class="icon-nav-btn" onclick="openCatalog('ongoing', 'Онгоинги')">Онгоинги</button>
-          <button class="icon-nav-btn" onclick="openCatalog('ranked', 'Топ-100')">Топ-100</button>
-          <button class="icon-nav-btn" onclick="openRandom()">🎲 Рандом</button>
+          <div class="dropdown-wrap">
+            <button id="menuToggleBtn" class="icon-btn" onclick="toggleNavMenu(event)">🧭 Разделы ▾</button>
+            <div id="navDropdown" class="dropdown-menu hidden">
+              <button class="drop-item" onclick="openCatalog('popularity', 'Каталог аниме')">
+                <div class="drop-icon">🧭</div>
+                <div><div class="drop-title">Каталог</div><div class="drop-sub">Все аниме с фильтрами</div></div>
+              </button>
+              <button class="drop-item" onclick="openCatalog('ongoing', 'Онгоинги сезона')">
+                <div class="drop-icon">🔥</div>
+                <div><div class="drop-title">Онгоинги</div><div class="drop-sub">Свежие серии текущего сезона</div></div>
+              </button>
+              <button class="drop-item" onclick="showScheduleView()">
+                <div class="drop-icon">📅</div>
+                <div><div class="drop-title">Расписание</div><div class="drop-sub">Что выходит на этой неделе</div></div>
+              </button>
+              <button class="drop-item" onclick="openRandom()">
+                <div class="drop-icon">🎲</div>
+                <div><div class="drop-title">Рандом</div><div class="drop-sub">Случайное аниме на пробу</div></div>
+              </button>
+              <button class="drop-item" onclick="openCatalog('ranked', 'Топ-100 AniVibe')">
+                <div class="drop-icon">🏆</div>
+                <div><div class="drop-title">Топ-100</div><div class="drop-sub">Лучшие тайтлы по оценкам</div></div>
+              </button>
+            </div>
+          </div>
+          <button class="icon-btn" onclick="goHome()">Главная</button>
+          <button class="icon-btn" onclick="showScheduleView()">Расписание</button>
+          <button class="icon-btn" onclick="openRandom()">Рандом</button>
         </nav>
       </div>
 
       <div class="search-pill">
-        <span style="color:#71717a;font-size:14px;">🔍</span>
+        <span style="color:#64748b;font-size:14px;">🔍</span>
         <input id="searchInput" type="text" placeholder="Поиск аниме..." onkeydown="if(event.key==='Enter') doSearch()" />
-        <span class="kbd-hint">Enter</span>
+        <span class="kbd-hint">Ctrl + K</span>
       </div>
 
-      <button class="btn-purple" onclick="openMyLists()">
-        Мои списки <span id="bmBadge" style="background:rgba(0,0,0,0.3);padding:1px 7px;border-radius:8px;font-size:11px;">0</span>
+      <button class="btn-accent" onclick="openMyLists()">
+        Мои списки <span id="bmBadge" style="background:rgba(0,0,0,0.28);padding:1px 7px;border-radius:8px;font-size:11px;">0</span>
       </button>
     </div>
   </header>
 
   <div id="viewHome">
-    <!-- Полноэкранный Hero-баннер как на AnimeOn -->
     <section class="hero-banner">
       <div id="heroArt" class="hero-art"></div>
       <div class="hero-fade-left"></div>
       <div class="hero-fade-bottom"></div>
 
       <div class="hero-container">
-        <h1 id="heroTitle" class="hero-title">Загрузка каталога...</h1>
+        <h1 id="heroTitle" class="hero-title">Загрузка...</h1>
         <p id="heroDesc" class="hero-desc"></p>
         <div id="heroGenres" class="hero-genres"></div>
-        <div class="hero-actions">
-          <button id="heroWatchBtn" class="btn-purple" style="padding:12px 26px;font-size:14.5px;">▶ Смотреть</button>
+        <div style="display:flex;gap:12px;">
+          <button id="heroWatchBtn" class="btn-accent" style="padding:12px 26px;font-size:14.5px;">▶ Смотреть</button>
           <button id="heroMoreBtn" class="btn-glass" style="padding:12px 22px;font-size:14.5px;">👁 Подробнее</button>
         </div>
       </div>
@@ -56,35 +79,78 @@
     </section>
 
     <div class="container">
-      <div class="sec-head">
-        <h2 class="sec-title">Популярные онгоинги</h2>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="day-btn" onclick="filterGenre(1, 'Сёнэн')">Сёнэн</button>
-          <button class="day-btn" onclick="filterGenre(10, 'Фэнтези')">Фэнтези</button>
-          <button class="day-btn" onclick="filterGenre(22, 'Романтика')">Романтика</button>
-          <button class="day-btn" onclick="filterGenre(4, 'Комедия')">Комедия</button>
-          <button class="day-btn" onclick="filterGenre(7, 'Детектив')">Детектив</button>
+      <section class="row-section">
+        <div class="row-head">
+          <h2 class="row-title"><span class="row-icon">▷</span> Онгоинги</h2>
+          <div class="row-controls">
+            <button class="see-all-btn" onclick="openCatalog('ongoing', 'Онгоинги')">Смотреть все →</button>
+            <button class="nav-arrow" onclick="scrollRow('rowOngoing', -680)">‹</button>
+            <button class="nav-arrow" onclick="scrollRow('rowOngoing', 680)">›</button>
+          </div>
         </div>
-      </div>
-      <div id="ongoingGrid" class="cards-grid"></div>
+        <div id="rowOngoing" class="cards-row"></div>
+      </section>
 
-      <div class="panel" style="margin-top:36px;">
-        <div class="sec-head" style="margin:0 0 8px 0;">
-          <h2 class="sec-title" style="font-size:19px;">Расписание выхода серий</h2>
-          <div id="dayTabs" class="day-tabs"></div>
+      <section class="row-section">
+        <div class="row-head">
+          <h2 class="row-title"><span class="row-icon">🔥</span> Популярные новинки</h2>
+          <div class="row-controls">
+            <button class="see-all-btn" onclick="openCatalog('popularity', 'Популярные новинки')">Смотреть все →</button>
+            <button class="nav-arrow" onclick="scrollRow('rowNewPop', -680)">‹</button>
+            <button class="nav-arrow" onclick="scrollRow('rowNewPop', 680)">›</button>
+          </div>
         </div>
-        <div id="scheduleList" class="sched-grid"></div>
-      </div>
+        <div id="rowNewPop" class="cards-row"></div>
+      </section>
+      <section class="row-section">
+        <div class="row-head">
+          <h2 class="row-title"><span class="row-icon">📺</span> Новые серии</h2>
+          <div class="row-controls">
+            <button class="see-all-btn" onclick="openCatalog('aired_on', 'Новые серии')">Смотреть все →</button>
+            <button class="nav-arrow" onclick="scrollRow('rowEpisodes', -680)">‹</button>
+            <button class="nav-arrow" onclick="scrollRow('rowEpisodes', 680)">›</button>
+          </div>
+        </div>
+        <div id="rowEpisodes" class="cards-row"></div>
+      </section>
 
-      <div class="sec-head">
-        <h2 class="sec-title">Топ по рейтингу</h2>
-      </div>
-      <div id="topGrid" class="cards-grid"></div>
+      <section class="row-section">
+        <div class="row-head">
+          <h2 class="row-title"><span class="row-icon">💎</span> Популярное за все время</h2>
+          <div class="row-controls">
+            <button class="see-all-btn" onclick="openCatalog('popularity', 'Популярное за все время')">Смотреть все →</button>
+            <button class="nav-arrow" onclick="scrollRow('rowAllTime', -680)">‹</button>
+            <button class="nav-arrow" onclick="scrollRow('rowAllTime', 680)">›</button>
+          </div>
+        </div>
+        <div id="rowAllTime" class="cards-row"></div>
+      </section>
+
+      <section class="row-section">
+        <div class="row-head">
+          <h2 class="row-title"><span class="row-icon">🏆</span> Топ-100 AniVibe</h2>
+          <div class="row-controls">
+            <button class="see-all-btn" onclick="openCatalog('ranked', 'Топ-100 AniVibe')">Смотреть все →</button>
+            <button class="nav-arrow" onclick="scrollRow('rowTop100', -680)">‹</button>
+            <button class="nav-arrow" onclick="scrollRow('rowTop100', 680)">›</button>
+          </div>
+        </div>
+        <div id="rowTop100" class="cards-row"></div>
+      </section>
     </div>
   </div>
 
-  <!-- Страница просмотра -->
-  <div id="viewWatch" class="container hidden">
+  <div id="viewSchedule" class="container hidden" style="padding-top:24px;">
+    <div class="panel">
+      <div class="row-head">
+        <h1 class="row-title">📅 Расписание выхода серий</h1>
+        <div id="dayTabs" class="day-tabs"></div>
+      </div>
+      <div id="scheduleList" class="sched-grid"></div>
+    </div>
+  </div>
+
+  <div id="viewWatch" class="container hidden" style="padding-top:24px;">
     <button class="btn-glass" style="margin-bottom:20px;" onclick="goHome()">← На главную</button>
 
     <div class="panel watch-grid">
@@ -99,41 +165,40 @@
       </div>
       <div>
         <div class="hero-genres" style="margin-bottom:12px;">
-          <span id="watchScore" class="badge-score" style="position:static;">★ 0.0</span>
+          <span id="watchScore" class="btn-accent" style="padding:4px 10px;font-size:12px;">★ 0.0</span>
           <span id="watchStatus" class="genre-tag">Статус</span>
           <span id="watchEps" class="genre-tag">Серии</span>
         </div>
         <h1 id="watchTitle" style="font-size:32px;font-weight:900;color:#fff;margin-bottom:4px;"></h1>
-        <p id="watchOrig" style="font-size:13px;color:#71717a;margin-bottom:16px;"></p>
+        <p id="watchOrig" style="font-size:13px;color:#64748b;margin-bottom:16px;"></p>
         <div id="watchGenres" class="hero-genres"></div>
-        <p id="watchDesc" style="font-size:14.5px;color:#d4d4d8;line-height:1.65;"></p>
+        <p id="watchDesc" style="font-size:14.5px;color:#cbd5e1;line-height:1.65;"></p>
       </div>
     </div>
 
     <div class="panel">
-      <div class="sec-head" style="margin-top:0;">
-        <h2 class="sec-title" style="font-size:19px;">Смотреть онлайн</h2>
+      <div class="row-head">
+        <h2 class="row-title" style="font-size:19px;">Смотреть онлайн</h2>
         <div id="dubTabs" class="day-tabs"></div>
       </div>
       <div id="playerBox" class="player-frame"></div>
-      <div style="font-size:12.5px;color:#a1a1aa;margin-bottom:8px;" id="epStatusText">Выберите серию:</div>
+      <div style="font-size:12.5px;color:#94a3b8;margin-bottom:8px;" id="epStatusText">Выберите серию:</div>
       <div id="epTabs" class="ep-list"></div>
     </div>
 
     <div class="panel">
       <h3 style="font-size:18px;font-weight:800;color:#fff;margin-bottom:14px;">Комментарии</h3>
       <div style="display:flex;gap:10px;margin-bottom:16px;">
-        <input id="commentInput" type="text" placeholder="Напишите впечатление о серии..." style="flex:1;background:#191920;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 14px;color:#fff;outline:none;" onkeydown="if(event.key==='Enter') postComment()" />
-        <button class="btn-purple" onclick="postComment()">Отправить</button>
+        <input id="commentInput" type="text" placeholder="Напишите впечатление о серии..." style="flex:1;background:#141c2e;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 14px;color:#fff;outline:none;" onkeydown="if(event.key==='Enter') postComment()" />
+        <button class="btn-accent" onclick="postComment()">Отправить</button>
       </div>
       <div id="commentsBox"></div>
     </div>
   </div>
 
-  <!-- Каталог / Поиск / Списки -->
-  <div id="viewCatalog" class="container hidden">
-    <div class="sec-head" style="margin-top:0;">
-      <h1 id="catTitle" class="sec-title">Каталог</h1>
+  <div id="viewCatalog" class="container hidden" style="padding-top:24px;">
+    <div class="row-head">
+      <h1 id="catTitle" class="row-title">Каталог</h1>
       <div id="listTabs" class="day-tabs hidden">
         <button class="day-btn active" onclick="renderMyLists('all')">Все</button>
         <button class="day-btn" onclick="renderMyLists('watching')">Смотрю</button>
