@@ -4,28 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TsukiTV — Смотреть аниме онлайн в хорошем качестве</title>
+  <script src="https://jsdelivr.net"></script>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body onclick="closeDropdownOutside()">
   <header class="navbar">
     <div class="nav-inner">
       <div style="display:flex;align-items:center;gap:18px;">
-        <!-- Авторский SVG-логотип TsukiTV -->
         <div class="brand" onclick="goHome()">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
-            <defs>
-              <linearGradient id="tsukiGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#0284c7" />
-                <stop offset="1" stop-color="#22d3ee" />
-              </linearGradient>
-            </defs>
-            <rect width="36" height="36" rx="10" fill="url(#tsukiGrad)" />
-            <path d="M21.5 9.5C16.25 9.5 12 13.75 12 19C12 24.25 16.25 28.5 21.5 28.5C23.4 28.5 25.15 27.94 26.62 26.98C24.75 27.64 22.66 27.6 20.73 26.74C16.82 25 15.06 20.42 16.8 16.51C17.85 14.15 19.95 12.53 22.35 12.04C22.07 10.68 21.8 9.5 21.5 9.5Z" fill="white" />
-            <path d="M22 15.5L27 18.5L22 21.5V15.5Z" fill="white" />
+            <defs><linearGradient id="tsukiGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop stop-color="#0284c7"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+            <rect width="36" height="36" rx="10" fill="url(#tsukiGrad)"/>
+            <path d="M21.5 9.5C16.25 9.5 12 13.75 12 19C12 24.25 16.25 28.5 21.5 28.5C23.4 28.5 25.15 27.94 26.62 26.98C24.75 27.64 22.66 27.6 20.73 26.74C16.82 25 15.06 20.42 16.8 16.51C17.85 14.15 19.95 12.53 22.35 12.04C22.07 10.68 21.8 9.5 21.5 9.5Z" fill="white"/>
+            <path d="M22 15.5L27 18.5L22 21.5V15.5Z" fill="white"/>
           </svg>
           <div class="brand-text">Tsuki<span>TV</span></div>
         </div>
-
         <nav class="nav-icons">
           <div class="dropdown-wrap">
             <button class="icon-btn" onclick="toggleNavMenu(event)">
@@ -33,43 +27,24 @@
               <span>Разделы</span>
             </button>
             <div id="navDropdown" class="dropdown-menu hidden">
-              <button class="drop-item" onclick="openCatalog('popularity', 'Каталог аниме')">
-                <div class="drop-icon"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
-                <div><div class="drop-title">Каталог</div><div class="drop-sub">Все аниме с фильтрами</div></div>
-              </button>
-              <button class="drop-item" onclick="openCatalog('ongoing', 'Онгоинги сезона')">
-                <div class="drop-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></div>
-                <div><div class="drop-title">Онгоинги</div><div class="drop-sub">Свежие серии текущего сезона</div></div>
-              </button>
-              <button class="drop-item" onclick="showScheduleView()">
-                <div class="drop-icon"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
-                <div><div class="drop-title">Расписание</div><div class="drop-sub">Что выходит на этой неделе</div></div>
-              </button>
-              <button class="drop-item" onclick="openRandom()">
-                <div class="drop-icon"><svg class="ico" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg></div>
-                <div><div class="drop-title">Рандом</div><div class="drop-sub">Случайное аниме на пробу</div></div>
-              </button>
-              <button class="drop-item" onclick="openCatalog('ranked', 'Топ-100 TsukiTV')">
-                <div class="drop-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div>
-                <div><div class="drop-title">Топ-100</div><div class="drop-sub">Лучшие тайтлы по оценкам</div></div>
-              </button>
+              <button class="drop-item" onclick="openCatalog('popularity', 'Каталог аниме')"><div class="drop-icon"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div><div><div class="drop-title">Каталог</div><div class="drop-sub">Все аниме с фильтрами</div></div></button>
+              <button class="drop-item" onclick="showCollections()"><div class="drop-icon"><svg class="ico" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></div><div><div class="drop-title">Подборки</div><div class="drop-sub">Тематические коллекции</div></div></button>
+              <button class="drop-item" onclick="showScheduleView()"><div class="drop-icon"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><div><div class="drop-title">Расписание</div><div class="drop-sub">Что выходит на этой неделе</div></div></button>
+              <button class="drop-item" onclick="openRandom()"><div class="drop-icon"><svg class="ico" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg></div><div><div class="drop-title">Рандом</div><div class="drop-sub">Случайное аниме на пробу</div></div></button>
+              <button class="drop-item" onclick="showLeaderboard()"><div class="drop-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div><div><div class="drop-title">Лидерборд</div><div class="drop-sub">Топ активных зрителей</div></div></button>
             </div>
           </div>
           <button class="icon-btn" onclick="goHome()">Главная</button>
-          <button class="icon-btn" onclick="showScheduleView()">Расписание</button>
+          <button class="icon-btn" onclick="showCollections()">Подборки</button>
           <button class="icon-btn" onclick="openMyLists()">Списки (<span id="bmBadge">0</span>)</button>
         </nav>
       </div>
-
       <div class="search-pill">
         <svg class="ico" style="color:#64748b;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input id="searchInput" type="text" placeholder="Поиск аниме..." onkeydown="if(event.key==='Enter') doSearch()" />
         <span class="kbd-hint">Ctrl + K</span>
       </div>
-
-      <div id="authArea">
-        <button class="btn-accent" onclick="openAuthModal('login')">Войти</button>
-      </div>
+      <div id="authArea"><button class="btn-accent" onclick="openAuthModal('login')">Войти</button></div>
     </div>
   </header>
 
@@ -78,113 +53,39 @@
       <div id="heroArt" class="hero-art"></div>
       <div class="hero-fade-left"></div>
       <div class="hero-fade-bottom"></div>
-
       <div class="hero-container">
-        <h1 id="heroTitle" class="hero-title">Загрузка каталога...</h1>
+        <h1 id="heroTitle" class="hero-title">Загрузка...</h1>
         <p id="heroDesc" class="hero-desc"></p>
         <div id="heroGenres" class="hero-genres"></div>
         <div style="display:flex;gap:12px;">
-          <button id="heroWatchBtn" class="btn-accent" style="padding:12px 26px;font-size:14.5px;">
-            <svg class="ico" viewBox="0 0 24 24" style="fill:currentColor;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            <span>Смотреть</span>
-          </button>
-          <button id="heroMoreBtn" class="btn-glass" style="padding:12px 22px;font-size:14.5px;">
-            <svg class="ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            <span>Подробнее</span>
-          </button>
+          <button id="heroWatchBtn" class="btn-accent" style="padding:12px 26px;font-size:14.5px;"><svg class="ico" viewBox="0 0 24 24" style="fill:currentColor;"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Смотреть</span></button>
+          <button id="heroMoreBtn" class="btn-glass" style="padding:12px 22px;font-size:14.5px;"><svg class="ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Подробнее</span></button>
         </div>
       </div>
       <div id="sliderDots" class="slider-dots"></div>
     </section>
+
     <div class="container">
-      <section class="row-section">
-        <div class="row-head">
-          <h2 class="row-title">
-            <span class="row-icon"><svg class="ico" style="width:22px;height:22px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg></span>
-            <span>Онгоинги</span>
-          </h2>
-          <div class="row-controls">
-            <button class="see-all-btn" onclick="openCatalog('ongoing', 'Онгоинги')">Смотреть все →</button>
-            <button class="nav-arrow" onclick="scrollRow('rowOngoing', -680)">‹</button>
-            <button class="nav-arrow" onclick="scrollRow('rowOngoing', 680)">›</button>
-          </div>
-        </div>
-        <div id="rowOngoing" class="cards-row"></div>
-      </section>
-
-      <section class="row-section">
-        <div class="row-head">
-          <h2 class="row-title">
-            <span class="row-icon"><svg class="ico" style="width:22px;height:22px;" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></span>
-            <span>Популярные новинки</span>
-          </h2>
-          <div class="row-controls">
-            <button class="see-all-btn" onclick="openCatalog('popularity', 'Популярные новинки')">Смотреть все →</button>
-            <button class="nav-arrow" onclick="scrollRow('rowNewPop', -680)">‹</button>
-            <button class="nav-arrow" onclick="scrollRow('rowNewPop', 680)">›</button>
-          </div>
-        </div>
-        <div id="rowNewPop" class="cards-row"></div>
-      </section>
-
-      <section class="row-section">
-        <div class="row-head">
-          <h2 class="row-title">
-            <span class="row-icon"><svg class="ico" style="width:22px;height:22px;" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg></span>
-            <span>Новые серии</span>
-          </h2>
-          <div class="row-controls">
-            <button class="see-all-btn" onclick="openCatalog('aired_on', 'Новые серии')">Смотреть все →</button>
-            <button class="nav-arrow" onclick="scrollRow('rowEpisodes', -680)">‹</button>
-            <button class="nav-arrow" onclick="scrollRow('rowEpisodes', 680)">›</button>
-          </div>
-        </div>
-        <div id="rowEpisodes" class="cards-row"></div>
-      </section>
-
-      <section class="row-section">
-        <div class="row-head">
-          <h2 class="row-title">
-            <span class="row-icon"><svg class="ico" style="width:22px;height:22px;" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
-            <span>Популярное за все время</span>
-          </h2>
-          <div class="row-controls">
-            <button class="see-all-btn" onclick="openCatalog('popularity', 'Популярное за все время')">Смотреть все →</button>
-            <button class="nav-arrow" onclick="scrollRow('rowAllTime', -680)">‹</button>
-            <button class="nav-arrow" onclick="scrollRow('rowAllTime', 680)">›</button>
-          </div>
-        </div>
-        <div id="rowAllTime" class="cards-row"></div>
-      </section>
-
-      <section class="row-section">
-        <div class="row-head">
-          <h2 class="row-title">
-            <span class="row-icon"><svg class="ico" style="width:22px;height:22px;" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>
-            <span>Топ-100 TsukiTV</span>
-          </h2>
-          <div class="row-controls">
-            <button class="see-all-btn" onclick="openCatalog('ranked', 'Топ-100 TsukiTV')">Смотреть все →</button>
-            <button class="nav-arrow" onclick="scrollRow('rowTop100', -680)">‹</button>
-            <button class="nav-arrow" onclick="scrollRow('rowTop100', 680)">›</button>
-          </div>
-        </div>
-        <div id="rowTop100" class="cards-row"></div>
-      </section>
+      <section class="row-section"><div class="row-head"><h2 class="row-title">Онгоинги</h2><div class="row-controls"><button class="see-all-btn" onclick="openCatalog('ongoing', 'Онгоинги')">Смотреть все →</button><button class="nav-arrow" onclick="scrollRow('rowOngoing', -680)">‹</button><button class="nav-arrow" onclick="scrollRow('rowOngoing', 680)">›</button></div></div><div id="rowOngoing" class="cards-row"></div></section>
+      <section class="row-section"><div class="row-head"><h2 class="row-title">Популярные новинки</h2><div class="row-controls"><button class="see-all-btn" onclick="openCatalog('popularity', 'Популярные новинки')">Смотреть все →</button><button class="nav-arrow" onclick="scrollRow('rowNewPop', -680)">‹</button><button class="nav-arrow" onclick="scrollRow('rowNewPop', 680)">›</button></div></div><div id="rowNewPop" class="cards-row"></div></section>
+      <section class="row-section"><div class="row-head"><h2 class="row-title">Новые серии</h2><div class="row-controls"><button class="see-all-btn" onclick="openCatalog('aired_on', 'Новые серии')">Смотреть все →</button><button class="nav-arrow" onclick="scrollRow('rowEpisodes', -680)">‹</button><button class="nav-arrow" onclick="scrollRow('rowEpisodes', 680)">›</button></div></div><div id="rowEpisodes" class="cards-row"></div></section>
+      <section class="row-section"><div class="row-head"><h2 class="row-title">Популярное за все время</h2><div class="row-controls"><button class="see-all-btn" onclick="openCatalog('popularity', 'Популярное за все время')">Смотреть все →</button><button class="nav-arrow" onclick="scrollRow('rowAllTime', -680)">‹</button><button class="nav-arrow" onclick="scrollRow('rowAllTime', 680)">›</button></div></div><div id="rowAllTime" class="cards-row"></div></section>
+      <section class="row-section"><div class="row-head"><h2 class="row-title">Топ-100 TsukiTV</h2><div class="row-controls"><button class="see-all-btn" onclick="openCatalog('ranked', 'Топ-100 TsukiTV')">Смотреть все →</button><button class="nav-arrow" onclick="scrollRow('rowTop100', -680)">‹</button><button class="nav-arrow" onclick="scrollRow('rowTop100', 680)">›</button></div></div><div id="rowTop100" class="cards-row"></div></section>
     </div>
   </div>
 
-  <!-- Расписание -->
   <div id="viewSchedule" class="container hidden" style="padding-top:24px;">
     <div class="panel">
-      <div class="row-head">
-        <h1 class="row-title">Расписание выхода серий</h1>
-        <div id="dayTabs" class="day-tabs"></div>
-      </div>
+      <div class="row-head"><h1 class="row-title">Расписание выхода серий</h1><div id="dayTabs" class="day-tabs"></div></div>
       <div id="scheduleList" class="sched-grid"></div>
     </div>
   </div>
-  <!-- Страница просмотра -->
+
+  <div id="viewExtra" class="container hidden" style="padding-top:24px;">
+    <h1 id="extraTitle" class="row-title" style="margin-bottom:20px;">Раздел</h1>
+    <div id="extraBody"></div>
+  </div>
+
   <div id="viewWatch" class="container hidden" style="padding-top:24px;">
     <button class="btn-glass" style="margin-bottom:20px;" onclick="goHome()">← На главную</button>
     <div class="panel watch-grid">
@@ -211,12 +112,9 @@
     </div>
 
     <div class="panel">
-      <div class="row-head">
-        <h2 class="row-title" style="font-size:19px;">Смотреть онлайн</h2>
-        <div id="dubTabs" class="day-tabs"></div>
-      </div>
+      <div class="row-head"><h2 class="row-title" style="font-size:19px;">Мультиплеер</h2><div id="dubTabs" class="day-tabs"></div></div>
       <div id="playerBox" class="player-frame"></div>
-      <div style="font-size:12.5px;color:#94a3b8;margin-bottom:8px;" id="epStatusText">Выберите серию:</div>
+      <div style="font-size:12.5px;color:#94a3b8;margin-bottom:8px;" id="epStatusText">Выберите источник:</div>
       <div id="epTabs" class="ep-list"></div>
     </div>
 
@@ -230,7 +128,6 @@
     </div>
   </div>
 
-  <!-- Каталог / Поиск / Списки -->
   <div id="viewCatalog" class="container hidden" style="padding-top:24px;">
     <div class="row-head">
       <h1 id="catTitle" class="row-title">Каталог</h1>
@@ -244,53 +141,32 @@
     <div id="catalogGrid" class="cards-grid"></div>
   </div>
 
-  <!-- Модальное окно Входа / Регистрации -->
   <div id="authModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeAuthModal()">
     <div class="auth-modal">
       <div class="auth-left">
         <div>
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px;">
-            <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#0284c7,#22d3ee);display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;">T</div>
-            <span style="font-weight:900;font-size:18px;color:#fff;">TsukiTV</span>
-          </div>
-          <h2 style="font-size:28px;font-weight:900;color:#fff;line-height:1.15;margin-bottom:12px;">С возвращением<br/>в мир аниме</h2>
-          <p style="font-size:13.5px;color:#94a3b8;line-height:1.5;">Смотри любимые тайтлы в высоком качестве, веди личные списки и обсуждай серии с сообществом.</p>
+          <div style="font-weight:900;font-size:20px;color:#fff;margin-bottom:20px;">Tsuki<span style="color:#38bdf8;">TV</span></div>
+          <h2 style="font-size:26px;font-weight:900;color:#fff;line-height:1.15;margin-bottom:12px;">С возвращением<br/>в мир аниме</h2>
+          <p style="font-size:13.5px;color:#94a3b8;line-height:1.5;">Смотри аниме в высоком качестве, выбирай озвучки и веди списки.</p>
         </div>
         <div class="auth-perk-card">
-          <div style="font-size:11px;font-weight:800;color:#38bdf8;letter-spacing:0.06em;margin-bottom:6px;">ПРЕИМУЩЕСТВА АККАУНТА</div>
-          <div style="font-size:18px;font-weight:900;color:#fff;margin-bottom:4px;">Полный доступ бесплатно</div>
-          <div style="font-size:12px;color:#94a3b8;">Общие комментарии • Закладки • Без рекламы</div>
+          <div style="font-size:11px;font-weight:800;color:#38bdf8;margin-bottom:4px;">АККАУНТ TSUKITV</div>
+          <div style="font-size:16px;font-weight:800;color:#fff;">Полный доступ бесплатно</div>
         </div>
       </div>
-
       <div class="auth-right">
         <button class="modal-close" onclick="closeAuthModal()">✕</button>
-        <h2 id="authModalTitle" style="font-size:24px;font-weight:900;color:#fff;margin-bottom:4px;">Вход в аккаунт</h2>
-        <p id="authModalSub" style="font-size:13px;color:#64748b;margin-bottom:22px;">Введи свои данные для доступа</p>
-
-        <div id="regNameGroup" class="input-group hidden">
-          <label class="input-label">Никнейм</label>
-          <input id="authUsername" type="text" class="input-field" placeholder="Например: Kitagawa" />
+        <h2 id="authModalTitle" style="font-size:22px;font-weight:900;color:#fff;margin-bottom:4px;">Вход в аккаунт</h2>
+        <p id="authModalSub" style="font-size:13px;color:#64748b;margin-bottom:18px;">Введи свои данные для доступа</p>
+        <div id="regNameGroup" class="hidden">
+          <div class="input-group"><label class="input-label">Никнейм</label><input id="authUsername" type="text" class="input-field" placeholder="Например: Kitagawa" /></div>
+          <div class="input-group"><label class="input-label">Цвет аватарки</label><div class="av-grid"><div class="av-opt selected" data-av="1" style="background:linear-gradient(135deg,#0284c7,#22d3ee);" onclick="pickAv(this)">K</div><div class="av-opt" data-av="2" style="background:linear-gradient(135deg,#7c3aed,#c084fc);" onclick="pickAv(this)">T</div><div class="av-opt" data-av="3" style="background:linear-gradient(135deg,#e11d48,#fb7185);" onclick="pickAv(this)">A</div><div class="av-opt" data-av="4" style="background:linear-gradient(135deg,#059669,#34d399);" onclick="pickAv(this)">S</div></div></div>
         </div>
-
-        <div class="input-group">
-          <label class="input-label">Email</label>
-          <input id="authEmail" type="email" class="input-field" placeholder="name@example.com" />
-        </div>
-
-        <div class="input-group">
-          <label class="input-label">Пароль</label>
-          <input id="authPassword" type="password" class="input-field" placeholder="••••••••" onkeydown="if(event.key==='Enter') submitAuth()" />
-        </div>
-
-        <div id="authError" style="color:#f87171;font-size:12.5px;margin-bottom:12px;min-height:18px;"></div>
-
+        <div class="input-group"><label class="input-label">Email</label><input id="authEmail" type="email" class="input-field" placeholder="name@example.com" /></div>
+        <div class="input-group"><label class="input-label">Пароль</label><input id="authPassword" type="password" class="input-field" placeholder="••••••••" onkeydown="if(event.key==='Enter') submitAuth()" /></div>
+        <div id="authError" style="color:#f87171;font-size:12.5px;margin-bottom:10px;min-height:18px;"></div>
         <button id="authSubmitBtn" class="btn-accent" style="width:100%;justify-content:center;padding:12px;font-size:14.5px;" onclick="submitAuth()">Войти</button>
-
-        <div style="text-align:center;margin-top:18px;font-size:13px;color:#64748b;">
-          <span id="authSwitchText">Впервые здесь?</span>
-          <button id="authSwitchBtn" style="background:none;color:#fff;font-weight:700;margin-left:4px;" onclick="toggleAuthMode()">Создать аккаунт</button>
-        </div>
+        <div style="text-align:center;margin-top:16px;font-size:13px;color:#64748b;"><span id="authSwitchText">Впервые здесь?</span><button id="authSwitchBtn" style="background:none;color:#fff;font-weight:700;margin-left:4px;" onclick="toggleAuthMode()">Создать аккаунт</button></div>
       </div>
     </div>
   </div>
