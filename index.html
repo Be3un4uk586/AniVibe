@@ -3,17 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#080b12" />
   <title>TsukiTV — Смотреть аниме онлайн в хорошем качестве</title>
-  <script src="https://jsdelivr.net"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
-<body onclick="closeDropdownOutside()">
+<body>
   <header class="navbar">
     <div class="nav-inner">
-      <div style="display:flex;align-items:center;gap:18px;">
+      <div class="nav-left">
         <div class="brand" onclick="goHome()">
-          <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
-            <defs><linearGradient id="tsukiGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop stop-color="#0284c7"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+          <svg width="38" height="38" viewBox="0 0 36 36" fill="none">
+            <defs><linearGradient id="tsukiGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop stop-color="#7c3aed"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
             <rect width="36" height="36" rx="10" fill="url(#tsukiGrad)"/>
             <path d="M21.5 9.5C16.25 9.5 12 13.75 12 19C12 24.25 16.25 28.5 21.5 28.5C23.4 28.5 25.15 27.94 26.62 26.98C24.75 27.64 22.66 27.6 20.73 26.74C16.82 25 15.06 20.42 16.8 16.51C17.85 14.15 19.95 12.53 22.35 12.04C22.07 10.68 21.8 9.5 21.5 9.5Z" fill="white"/>
             <path d="M22 15.5L27 18.5L22 21.5V15.5Z" fill="white"/>
@@ -39,11 +42,11 @@
           <button class="icon-btn" onclick="openMyLists()">Списки (<span id="bmBadge">0</span>)</button>
         </nav>
       </div>
-      <div class="search-pill">
+      <button class="search-pill" onclick="openLiveSearch()" aria-label="Поиск аниме">
         <svg class="ico" style="color:#64748b;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="searchInput" type="text" placeholder="Поиск аниме..." onkeydown="if(event.key==='Enter') doSearch()" />
+        <span class="search-ph">Поиск аниме...</span>
         <span class="kbd-hint">Ctrl + K</span>
-      </div>
+      </button>
       <div id="authArea"><button class="btn-accent" onclick="openAuthModal('login')">Войти</button></div>
     </div>
   </header>
@@ -54,12 +57,13 @@
       <div class="hero-fade-left"></div>
       <div class="hero-fade-bottom"></div>
       <div class="hero-container">
+        <div class="hero-tagline"><span class="hero-live-dot"></span> Онгоинг недели</div>
         <h1 id="heroTitle" class="hero-title">Загрузка...</h1>
         <p id="heroDesc" class="hero-desc"></p>
         <div id="heroGenres" class="hero-genres"></div>
-        <div style="display:flex;gap:12px;">
-          <button id="heroWatchBtn" class="btn-accent" style="padding:12px 26px;font-size:14.5px;"><svg class="ico" viewBox="0 0 24 24" style="fill:currentColor;"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Смотреть</span></button>
-          <button id="heroMoreBtn" class="btn-glass" style="padding:12px 22px;font-size:14.5px;"><svg class="ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Подробнее</span></button>
+        <div class="hero-buttons">
+          <button id="heroWatchBtn" class="btn-accent btn-lg"><svg class="ico" viewBox="0 0 24 24" style="fill:currentColor;"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Смотреть</span></button>
+          <button id="heroMoreBtn" class="btn-glass btn-lg"><svg class="ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Подробнее</span></button>
         </div>
       </div>
       <div id="sliderDots" class="slider-dots"></div>
@@ -74,20 +78,23 @@
     </div>
   </div>
 
-  <div id="viewSchedule" class="container hidden" style="padding-top:24px;">
+  <div id="viewSchedule" class="container hidden view-pad">
     <div class="panel">
       <div class="row-head"><h1 class="row-title">Расписание выхода серий</h1><div id="dayTabs" class="day-tabs"></div></div>
       <div id="scheduleList" class="sched-grid"></div>
     </div>
   </div>
 
-  <div id="viewExtra" class="container hidden" style="padding-top:24px;">
-    <h1 id="extraTitle" class="row-title" style="margin-bottom:20px;">Раздел</h1>
+  <div id="viewExtra" class="container hidden view-pad">
+    <h1 id="extraTitle" class="row-title sec-title">Раздел</h1>
     <div id="extraBody"></div>
   </div>
 
-  <div id="viewWatch" class="container hidden" style="padding-top:24px;">
-    <button class="btn-glass" style="margin-bottom:20px;" onclick="goHome()">← На главную</button>
+  <div id="viewWatch" class="container hidden view-pad">
+    <button class="btn-glass back-btn" onclick="goHome()">
+      <svg class="ico" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      На главную
+    </button>
     <div class="panel watch-grid">
       <div>
         <img id="watchPoster" class="watch-poster" src="" alt="" />
@@ -99,36 +106,53 @@
         </select>
       </div>
       <div>
-        <div class="hero-genres" style="margin-bottom:12px;">
-          <span id="watchScore" class="btn-accent" style="padding:4px 10px;font-size:12px;">★ 0.0</span>
+        <div class="hero-genres watch-badges">
+          <span id="watchScore" class="badge-score">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>0.0</span>
+          </span>
           <span id="watchStatus" class="genre-tag">Статус</span>
           <span id="watchEps" class="genre-tag">Серии</span>
         </div>
-        <h1 id="watchTitle" style="font-size:32px;font-weight:900;color:#fff;margin-bottom:4px;"></h1>
-        <p id="watchOrig" style="font-size:13px;color:#64748b;margin-bottom:16px;"></p>
+        <h1 id="watchTitle" class="watch-title"></h1>
+        <p id="watchOrig" class="watch-orig"></p>
         <div id="watchGenres" class="hero-genres"></div>
-        <p id="watchDesc" style="font-size:14.5px;color:#cbd5e1;line-height:1.65;"></p>
+        <p id="watchDesc" class="watch-desc"></p>
       </div>
     </div>
 
     <div class="panel">
-      <div class="row-head"><h2 class="row-title" style="font-size:19px;">Мультиплеер</h2><div id="dubTabs" class="day-tabs"></div></div>
-      <div id="playerBox" class="player-frame"></div>
-      <div style="font-size:12.5px;color:#94a3b8;margin-bottom:8px;" id="epStatusText">Выберите источник:</div>
-      <div id="epTabs" class="ep-list"></div>
+      <div class="row-head"><h2 class="row-title" style="font-size:19px;">Мультиплеер</h2></div>
+      <div id="playerTabs" class="day-tabs player-tabs"></div>
+      <div id="playerBox" class="player-frame">
+        <div class="player-empty">
+          <svg class="ico" viewBox="0 0 24 24" style="width:38px;height:38px;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Выберите плеер</span>
+        </div>
+      </div>
+      <div class="player-controls">
+        <div class="pc-group">
+          <span class="pc-label">Озвучка</span>
+          <div id="dubTabs" class="ep-list"></div>
+        </div>
+        <div class="pc-group">
+          <span class="pc-label" id="epStatusText">Серии</span>
+          <div id="epTabs" class="ep-list"></div>
+        </div>
+      </div>
     </div>
 
     <div class="panel">
-      <h3 style="font-size:18px;font-weight:800;color:#fff;margin-bottom:14px;">Комментарии</h3>
-      <div style="display:flex;gap:10px;margin-bottom:16px;">
-        <input id="commentInput" type="text" placeholder="Напишите впечатление о серии..." style="flex:1;background:#141c2e;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 14px;color:#fff;outline:none;" onkeydown="if(event.key==='Enter') postComment()" />
+      <h3 class="panel-title">Комментарии</h3>
+      <div class="comment-form">
+        <input id="commentInput" type="text" placeholder="Напишите впечатление о серии..." class="input-field" onkeydown="if(event.key==='Enter') postComment()" />
         <button class="btn-accent" onclick="postComment()">Отправить</button>
       </div>
       <div id="commentsBox"></div>
     </div>
   </div>
 
-  <div id="viewCatalog" class="container hidden" style="padding-top:24px;">
+  <div id="viewCatalog" class="container hidden view-pad">
     <div class="row-head">
       <h1 id="catTitle" class="row-title">Каталог</h1>
       <div id="listTabs" class="day-tabs hidden">
@@ -141,47 +165,86 @@
     <div id="catalogGrid" class="cards-grid"></div>
   </div>
 
-  <div id="authModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeAuthModal()">
-    <div class="auth-modal">
-      <div class="auth-left">
-        <div>
-          <div style="font-weight:900;font-size:20px;color:#fff;margin-bottom:20px;">Tsuki<span style="color:#38bdf8;">TV</span></div>
-          <h2 style="font-size:26px;font-weight:900;color:#fff;line-height:1.15;margin-bottom:12px;">С возвращением<br/>в мир аниме</h2>
-          <p style="font-size:13.5px;color:#94a3b8;line-height:1.5;">Смотри аниме в высоком качестве, выбирай озвучки и веди списки.</p>
-        </div>
-        <div class="auth-perk-card">
-          <div style="font-size:11px;font-weight:800;color:#38bdf8;margin-bottom:4px;">АККАУНТ TSUKITV</div>
-          <div style="font-size:16px;font-weight:800;color:#fff;">Полный доступ бесплатно</div>
+  <div id="viewProfile" class="container hidden view-pad">
+    <div id="profileHead" class="panel profile-head"></div>
+    <div class="panel">
+      <div class="row-head"><h2 class="row-title" style="font-size:19px;">Мои списки</h2>
+        <div id="profileListTabs" class="day-tabs">
+          <button class="day-btn active" onclick="renderProfileLists('all')">Все</button>
+          <button class="day-btn" onclick="renderProfileLists('watching')">Смотрю</button>
+          <button class="day-btn" onclick="renderProfileLists('planned')">В планах</button>
+          <button class="day-btn" onclick="renderProfileLists('completed')">Просмотрено</button>
         </div>
       </div>
-      <div class="auth-right">
-        <button class="modal-close" onclick="closeAuthModal()">✕</button>
-        <h2 id="authModalTitle" style="font-size:22px;font-weight:900;color:#fff;margin-bottom:4px;">Вход в аккаунт</h2>
-        <p id="authModalSub" style="font-size:13px;color:#64748b;margin-bottom:18px;">Введи свои данные для доступа</p>
-        <div id="regNameGroup" class="hidden">
-          <div class="input-group"><label class="input-label">Никнейм</label><input id="authUsername" type="text" class="input-field" placeholder="Например: Kitagawa" /></div>
-          <div class="input-group"><label class="input-label">Цвет аватарки</label><div class="av-grid"><div class="av-opt selected" data-av="1" style="background:linear-gradient(135deg,#0284c7,#22d3ee);" onclick="pickAv(this)">K</div><div class="av-opt" data-av="2" style="background:linear-gradient(135deg,#7c3aed,#c084fc);" onclick="pickAv(this)">T</div><div class="av-opt" data-av="3" style="background:linear-gradient(135deg,#e11d48,#fb7185);" onclick="pickAv(this)">A</div><div class="av-opt" data-av="4" style="background:linear-gradient(135deg,#059669,#34d399);" onclick="pickAv(this)">S</div></div></div>
+      <div id="profileLists" class="cards-grid"></div>
+    </div>
+    <div class="profile-two-col">
+      <div class="panel">
+        <h2 class="row-title" style="font-size:19px;">Друзья</h2>
+        <div class="friend-form">
+          <input id="friendInput" class="input-field" placeholder="Ник пользователя" autocomplete="off" />
+          <button class="btn-accent" onclick="addFriend()">Добавить</button>
         </div>
-        <div class="input-group"><label class="input-label">Email</label><input id="authEmail" type="email" class="input-field" placeholder="name@example.com" /></div>
-        <div class="input-group"><label class="input-label">Пароль</label><input id="authPassword" type="password" class="input-field" placeholder="••••••••" onkeydown="if(event.key==='Enter') submitAuth()" /></div>
-        <div id="authError" style="color:#f87171;font-size:12.5px;margin-bottom:10px;min-height:18px;"></div>
-        <button id="authSubmitBtn" class="btn-accent" style="width:100%;justify-content:center;padding:12px;font-size:14.5px;" onclick="submitAuth()">Войти</button>
-        <div style="text-align:center;margin-top:16px;font-size:13px;color:#64748b;"><span id="authSwitchText">Впервые здесь?</span><button id="authSwitchBtn" style="background:none;color:#fff;font-weight:700;margin-left:4px;" onclick="toggleAuthMode()">Создать аккаунт</button></div>
+        <div id="friendIncoming" class="mini-list"></div>
+        <div id="friendList" class="mini-list"></div>
+      </div>
+      <div class="panel">
+        <h2 class="row-title" style="font-size:19px;">Клан (гильдия)</h2>
+        <div id="clanArea"></div>
       </div>
     </div>
   </div>
 
-  
-  <div id="liveSearchModal" class="modal-backdrop hidden" style="align-items:flex-start;padding-top:80px;" onclick="if(event.target===this) closeLiveSearch()">
-    <div class="search-modal">
-      <div class="search-modal-head">
-        <svg class="ico" style="color:#38bdf8;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="liveSearchInput" type="text" placeholder="Введите название аниме..." oninput="onLiveSearchInput()" onkeydown="if(event.key==='Escape') closeLiveSearch()" />
-        <button class="modal-close" style="position:static;" onclick="closeLiveSearch()">✕</button>
+  <div id="authModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeAuthModal()">
+    <div class="auth-modal">
+      <div class="auth-left">
+        <div>
+          <div class="auth-logo">Tsuki<span>TV</span></div>
+          <h2 class="auth-hero-title">С возвращением<br/>в мир аниме</h2>
+          <p class="auth-hero-sub">Смотри аниме в высоком качестве, выбирай озвучки и веди списки.</p>
+        </div>
+        <div class="auth-perk-card">
+          <div class="auth-perk-label">АККАУНТ TSUKITV</div>
+          <div class="auth-perk-title">Полный доступ бесплатно</div>
+        </div>
       </div>
-      <div id="liveSearchResults" class="search-results-list"><div style="padding:20px;text-align:center;color:#64748b;font-size:13.5px;">Начните вводить название для мгновенного поиска...</div></div>
+      <div class="auth-right">
+        <button class="modal-close" onclick="closeAuthModal()" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <h2 id="authModalTitle" class="auth-title">Вход в аккаунт</h2>
+        <p id="authModalSub" class="auth-sub">Введи свои данные для доступа</p>
+        <div id="regNameGroup" class="hidden">
+          <div class="input-group"><label class="input-label">Никнейм</label><input id="authUsername" type="text" class="input-field" placeholder="Например: Kitagawa" autocomplete="off" /></div>
+          <div class="input-group"><label class="input-label">Цвет аватарки</label><div class="av-grid"><div class="av-opt selected" data-av="1" style="background:linear-gradient(135deg,#7c3aed,#22d3ee);" onclick="pickAv(this)">K</div><div class="av-opt" data-av="2" style="background:linear-gradient(135deg,#f43f5e,#fb7185);" onclick="pickAv(this)">T</div><div class="av-opt" data-av="3" style="background:linear-gradient(135deg,#f59e0b,#fcd34d);" onclick="pickAv(this)">A</div><div class="av-opt" data-av="4" style="background:linear-gradient(135deg,#059669,#34d399);" onclick="pickAv(this)">S</div></div></div>
+        </div>
+        <div class="input-group"><label class="input-label">Email</label><input id="authEmail" type="email" class="input-field" placeholder="name@example.com" autocomplete="off" /></div>
+        <div class="input-group"><label class="input-label">Пароль</label><input id="authPassword" type="password" class="input-field" placeholder="••••••••" autocomplete="new-password" onkeydown="if(event.key==='Enter') submitAuth()" /></div>
+        <div id="authError" class="auth-error"></div>
+        <button id="authSubmitBtn" class="btn-accent btn-block" onclick="submitAuth()">Войти</button>
+        <div class="auth-switch"><span id="authSwitchText">Впервые здесь?</span><button id="authSwitchBtn" onclick="toggleAuthMode()">Создать аккаунт</button></div>
+      </div>
     </div>
   </div>
+
+  <div id="editModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeEditModal()">
+    <div class="edit-modal">
+      <button class="modal-close" onclick="closeEditModal()" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <h2 id="editTitle" class="auth-title">Изменить</h2>
+      <div id="editBody"></div>
+      <button class="btn-accent btn-block" onclick="submitEdit()">Сохранить</button>
+    </div>
+  </div>
+
+  <div id="liveSearchModal" class="modal-backdrop hidden search-backdrop" onclick="if(event.target===this) closeLiveSearch()">
+    <div class="search-modal">
+      <div class="search-modal-head">
+        <svg class="ico" style="color:#22d3ee;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="liveSearchInput" type="search" name="tsuki-query" placeholder="Введите название аниме..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="onLiveSearchInput()" onkeydown="if(event.key==='Escape') closeLiveSearch()" />
+        <span class="kbd-hint">ESC</span>
+      </div>
+      <div id="liveSearchResults" class="search-results-list"><div class="search-hint">Начните вводить название для мгновенного поиска...</div></div>
+    </div>
+  </div>
+
   <script src="/static/app.js"></script>
 </body>
 </html>
