@@ -133,7 +133,7 @@ function scrollRow(id, dx) { document.getElementById(id).scrollBy({ left: dx, be
 function createCard(item) {
   const card = document.createElement("div");
   card.className = "anime-card";
-  card.onclick = function () { openWatch(item.id); };
+  card.onclick = function () { openWatch(item.id, item); };
   const map = { tv: "ТВ Сериал", movie: "Фильм", ova: "OVA", ona: "ONA", special: "Спешл", tv_special: "Спешл" };
   const yr = item.aired_on ? item.aired_on.slice(0, 4) : "2026";
   const scoreHtml = (item.score && item.score !== "0.0" && item.score !== "0")
@@ -164,39 +164,103 @@ async function renderHeroSlide(idx) {
   });
   const base = heroSlides[heroIndex];
   let full = base;
-  try {
-    const r = await fetch("/api/animes/" + base.id);
-    if (r.ok) { const j = await r.json(); if (j && j.id) full = j; }
-  } catch (e) { /* используем данные слайда */ }
-  document.getElementById("heroArt").style.backgroundImage = "url('" + getImg(full) + "')";
-  document.getElementById("heroTitle").textContent = full.russian || full.name;
+  if (base.source !== "anilibria") {
+    const j = await fetchJSON("/api/animes/" + base.id, 8000);
+    if (j && j.id) full = j;
+  }
+  const art = document.getElementById("heroArt");
+  art.style.opacity = "0";
+  setTimeout(function () {
+    art.style.backgroundImage = "url('" + getImg(full) + "')";
+    art.style.opacity = "1";
+  }, 220);
+  document.getElementById("heroTitle").textContent = full.russian || full.name || "TsukiTV";
   document.getElementById("heroDesc").textContent = cleanText(full.description);
   document.getElementById("heroGenres").innerHTML = (full.genres || []).slice(0, 4).map(function (g) {
     return '<span class="genre-tag">' + escapeHtml(g.russian || g.name) + '</span>';
   }).join("");
-  document.getElementById("heroWatchBtn").onclick = function () { openWatch(full.id); };
-  document.getElementById("heroMoreBtn").onclick = function () { openWatch(full.id); };
+  document.getElementById("heroWatchBtn").onclick = function () { openWatch(full.id, full); };
+  document.getElementById("heroMoreBtn").onclick = function () { openWatch(full.id, full); };
 }
 function startHeroAutoplay() {
   clearInterval(heroTimer);
   heroTimer = setInterval(function () { renderHeroSlide(heroIndex + 1); }, 7000);
 }
+function heroNext() { renderHeroSlide(heroIndex + 1); startHeroAutoplay(); }
+function heroPrev() { renderHeroSlide(heroIndex - 1); startHeroAutoplay(); }
 
 /* --------------------------------- Инициализация --------------------------- */
-async function fetchList(url) {
+async function fetchJSON(url, timeout) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(function () { ctrl.abort(); }, timeout || 12000);
   try {
-    const r = await fetch(url);
-    if (!r.ok) return [];
-    const d = await r.json();
-    return Array.isArray(d) ? d : [];
-  } catch (e) { return []; }
+    const r = await fetch(url, { signal: ctrl.signal });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchList(url) {
+  const d = await fetchJSON(url, 12000);
+  return Array.isArray(d) ? d : [];
+}
+
+const GENRES = [
+  { id: 1, name: "Экшен" }, { id: 2, name: "Приключения" }, { id: 4, name: "Комедия" },
+  { id: 22, name: "Романтика" }, { id: 10, name: "Фэнтези" }, { id: 24, name: "Фантастика" },
+  { id: 7, name: "Детектив" }, { id: 8, name: "Драма" }, { id: 30, name: "Спорт" },
+  { id: 37, name: "Сверхъестественное" }, { id: 36, name: "Повседневность" }, { id: 27, name: "Сёнен" }
+];
+
+function renderGenreFilter() {
+  const box = document.getElementById("genreFilter");
+  if (!box) return;
+  box.innerHTML = "";
+  GENRES.forEach(function (g) {
+    const b = document.createElement("button");
+    b.className = "genre-chip";
+    b.textContent = g.name;
+    b.onclick = function () { openGenreCatalog(g.id, g.name); };
+    box.appendChild(b);
+  });
+}
+
+function renderHomeSchedule() {
+  const box = document.getElementById("homeSchedule");
+  if (!box) return;
+  const dayNames = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+  const items = calendarData.filter(function (x) { return x.next_episode_at; })
+    .sort(function (a, b) { return new Date(a.next_episode_at) - new Date(b.next_episode_at); })
+    .slice(0, 8);
+  box.innerHTML = "";
+  if (!items.length) { box.innerHTML = '<div class="empty-note">Расписание пока недоступно.</div>'; return; }
+  items.forEach(function (x) {
+    const a = x.anime || {};
+    const d = new Date(x.next_episode_at);
+    const time = d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+    const el = document.createElement("div");
+    el.className = "hs-item";
+    el.onclick = function () { openWatch(a.id, a); };
+    el.innerHTML = '<img src="' + getImg(a) + '" alt="" loading="lazy" />' +
+      '<div class="hs-body"><div class="hs-name">' + escapeHtml(a.russian || a.name || "") + '</div>' +
+      '<div class="hs-time">' + dayNames[d.getDay()] + ' • ' + time + ' • Серия ' +
+      escapeHtml(String(x.next_episode || 1)) + '</div></div>';
+    box.appendChild(el);
+  });
 }
 
 async function initPortal() {
   renderAuthHeader();
   updateBmBadge();
+  renderGenreFilter();
 
-  const ongoings = await fetchList("/api/animes?status=ongoing&order=popularity&limit=15");
+  let ongoings = await fetchList("/api/animes?status=ongoing&order=popularity&limit=15");
+  if (!ongoings.length) ongoings = await fetchList("/api/animes?order=popularity&limit=15");
+
   const rowOngoing = document.getElementById("rowOngoing");
   const rowNewPop = document.getElementById("rowNewPop");
   rowOngoing.innerHTML = ""; rowNewPop.innerHTML = "";
@@ -206,31 +270,41 @@ async function initPortal() {
     startHeroAutoplay();
     ongoings.forEach(function (a) { rowOngoing.appendChild(createCard(a)); });
     ongoings.slice().reverse().forEach(function (a) { rowNewPop.appendChild(createCard(a)); });
+  } else {
+    document.getElementById("heroTitle").textContent = "TsukiTV";
+    document.getElementById("heroDesc").textContent = "Каталог временно недоступен — попробуйте обновить страницу.";
+    rowOngoing.innerHTML = '<div class="empty-note">Не удалось загрузить данные.</div>';
+    rowNewPop.innerHTML = '<div class="empty-note">Не удалось загрузить данные.</div>';
   }
 
   const recent = await fetchList("/api/animes?order=aired_on&limit=15");
   const rowEpisodes = document.getElementById("rowEpisodes");
   rowEpisodes.innerHTML = "";
-  recent.forEach(function (a) { rowEpisodes.appendChild(createCard(a)); });
+  if (recent.length) recent.forEach(function (a) { rowEpisodes.appendChild(createCard(a)); });
+  else rowEpisodes.innerHTML = '<div class="empty-note">Не удалось загрузить данные.</div>';
 
   const allTime = await fetchList("/api/animes?order=popularity&limit=15");
   const rowAllTime = document.getElementById("rowAllTime");
   rowAllTime.innerHTML = "";
-  allTime.forEach(function (a) { rowAllTime.appendChild(createCard(a)); });
+  if (allTime.length) allTime.forEach(function (a) { rowAllTime.appendChild(createCard(a)); });
+  else rowAllTime.innerHTML = '<div class="empty-note">Не удалось загрузить данные.</div>';
 
   const tops = await fetchList("/api/animes?order=ranked&limit=12");
   const r5 = document.getElementById("rowTop100");
   r5.innerHTML = "";
-  tops.forEach(function (a, i) {
-    const w = document.createElement("div");
-    w.className = "top-item-wrap";
-    w.innerHTML = '<div class="big-rank-num">' + (i + 1) + '</div>';
-    w.appendChild(createCard(a));
-    r5.appendChild(w);
-  });
+  if (tops.length) {
+    tops.forEach(function (a, i) {
+      const w = document.createElement("div");
+      w.className = "top-item-wrap";
+      w.innerHTML = '<div class="big-rank-num">' + (i + 1) + '</div>';
+      w.appendChild(createCard(a));
+      r5.appendChild(w);
+    });
+  } else r5.innerHTML = '<div class="empty-note">Не удалось загрузить данные.</div>';
 
   calendarData = await fetchList("/api/calendar");
   setupCalendar();
+  renderHomeSchedule();
 }
 
 /* --------------------------------- Расписание ------------------------------ */
@@ -329,13 +403,23 @@ async function showLeaderboard() {
 }
 
 /* --------------------------------- Просмотр -------------------------------- */
-async function openWatch(id) {
+async function openWatch(id, preloaded) {
   showView("viewWatch");
+  document.getElementById("watchTitle").textContent = "Загрузка...";
+  document.getElementById("watchOrig").textContent = "";
   let item = null;
-  try { item = await (await fetch("/api/animes/" + id)).json(); } catch (e) { item = null; }
+  if (preloaded && preloaded.source === "anilibria") {
+    item = preloaded;
+  } else {
+    const fetched = await fetchJSON("/api/animes/" + id, 12000);
+    if (fetched && fetched.id) item = fetched;
+    else if (preloaded && preloaded.id) item = preloaded;
+  }
   if (!item || !item.id) {
     document.getElementById("watchTitle").textContent = "Не удалось загрузить аниме";
-    document.getElementById("watchDesc").textContent = "";
+    document.getElementById("watchDesc").textContent = "Проверьте соединение и попробуйте ещё раз.";
+    document.getElementById("watchGenres").innerHTML = "";
+    document.getElementById("playerBox").innerHTML = '<div class="player-empty"><span>Плеер недоступен</span></div>';
     return;
   }
   activeAnime = item;
@@ -354,11 +438,10 @@ async function openWatch(id) {
 
   const trailer = (item.videos && item.videos[0] && item.videos[0].player_url) || "";
   const malId = item.source === "jikan" ? item.id : 0;
-  const url = "/api/player/" + id + "?title=" + encodeURIComponent(item.russian || item.name) +
+  const url = "/api/player/" + item.id + "?title=" + encodeURIComponent(item.russian || item.name) +
     "&mal_id=" + malId + "&trailer=" + encodeURIComponent(trailer);
-  let sources = [];
-  try { sources = (await (await fetch(url)).json()).sources || []; } catch (e) { sources = []; }
-  setupMultiplayer(item, sources);
+  const playerData = await fetchJSON(url, 15000);
+  setupMultiplayer(item, (playerData && playerData.sources) || []);
   loadServerComments(item.id);
 }
 

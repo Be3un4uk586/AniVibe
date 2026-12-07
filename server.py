@@ -22,6 +22,9 @@ HEADERS = {"User-Agent": UA, "Accept": "application/json"}
 SHIKI_HOSTS = ["https://shikimori.one", "https://shikimori.me"]
 SHIKI_IMG = "https://shikimori.one"
 JIKAN_API = "https://api.jikan.moe/v4"
+ANILIBRIA_API = "https://api.anilibria.tv/v3"
+SHIKI_TIMEOUT = 4.0
+FALLBACK_TIMEOUT = 5.0
 
 KODIK_TOKEN = os.getenv("KODIK_TOKEN", "")
 ALLOHA_TOKEN = os.getenv("ALLOHA_TOKEN", "")
@@ -464,29 +467,53 @@ async def add_comment(data: CommentRequest):
 # Каталог: Shikimori + резерв Jikan
 # ----------------------------------------------------------------------------
 async def shiki_get(endpoint: str, params: dict = None):
-    for host in SHIKI_HOSTS:
-        try:
-            async with httpx.AsyncClient(timeout=12.0, headers=HEADERS, follow_redirects=True) as client:
-                r = await client.get(f"{host}{endpoint}", params=params)
-                if r.status_code == 200:
-                    return r.json()
-        except Exception:
-            continue
-    return None
+    """Быстрый запрос к Shikimori с жёстким общим таймаутом (4 сек).
+
+    На серверах в РФ shikimori.one часто недоступен/висит по таймауту,
+    поэтому весь запрос (по обоим зеркалам) ограничен SHIKI_TIMEOUT.
+    """
+    async def _attempt():
+        async with httpx.AsyncClient(timeout=SHIKI_TIMEOUT, headers=HEADERS, follow_redirects=True) as client:
+            for host in SHIKI_HOSTS:
+                try:
+                    r = await client.get(f"{host}{endpoint}", params=params)
+                    if r.status_code == 200:
+                        return r.json()
+                except Exception:
+                    continue
+        return None
+
+    try:
+        return await asyncio.wait_for(_attempt(), timeout=SHIKI_TIMEOUT)
+    except Exception:
+        return None
 
 
 async def jikan_get(endpoint: str, params: dict = None):
-    for _ in range(3):
+    """Резервное открытое API (MyAnimeList/Jikan) без токена."""
+    for _ in range(2):
         try:
-            async with httpx.AsyncClient(timeout=15.0, headers=HEADERS, follow_redirects=True) as client:
+            async with httpx.AsyncClient(timeout=FALLBACK_TIMEOUT, headers=HEADERS, follow_redirects=True) as client:
                 r = await client.get(f"{JIKAN_API}{endpoint}", params=params)
                 if r.status_code == 200:
                     return r.json()
                 if r.status_code == 429:
-                    await asyncio.sleep(0.9)
+                    await asyncio.sleep(0.6)
                     continue
         except Exception:
-            await asyncio.sleep(0.3)
+            await asyncio.sleep(0.2)
+    return None
+
+
+async def anilibria_get(endpoint: str, params: dict = None):
+    """Резервное API AniLibria (доступно из РФ, без токенов)."""
+    try:
+        async with httpx.AsyncClient(timeout=FALLBACK_TIMEOUT, headers=HEADERS, follow_redirects=True) as client:
+            r = await client.get(f"{ANILIBRIA_API}{endpoint}", params=params)
+            if r.status_code == 200:
+                return r.json()
+    except Exception:
+        pass
     return None
 
 
@@ -551,6 +578,56 @@ def normalize_jikan(a: dict) -> dict:
     }
 
 
+def normalize_anilibria(a: dict) -> dict:
+    names = a.get("names") or {}
+    posters = a.get("posters") or {}
+
+    def _p(key):
+        v = posters.get(key)
+        if isinstance(v, dict):
+            return v.get("url") or ""
+        return v or ""
+
+    big = _p("big") or _p("medium") or _p("small")
+    small = _p("medium") or _p("small") or big
+    status_obj = a.get("status") or {}
+    status_code = status_obj.get("code") if isinstance(status_obj, dict) else status_obj
+    ongoing = status_code == 1
+    type_obj = a.get("type") or {}
+    kind = "tv"
+    if isinstance(type_obj, dict):
+        fs = (type_obj.get("full_string") or type_obj.get("string") or "").lower()
+        if "фильм" in fs or "movie" in fs:
+            kind = "movie"
+        elif "ova" in fs:
+            kind = "ova"
+        elif "ona" in fs:
+            kind = "ona"
+        elif "спешл" in fs or "special" in fs:
+            kind = "special"
+    season = a.get("season") or {}
+    year = season.get("year") if isinstance(season, dict) else None
+    player = a.get("player") or {}
+    eps_map = player.get("list") if isinstance(player, dict) else None
+    total = len(eps_map) if isinstance(eps_map, dict) else 0
+    return {
+        "id": a.get("id"),
+        "name": names.get("en") or names.get("ru") or "",
+        "russian": names.get("ru") or names.get("en") or "",
+        "image": {"original": big, "preview": small or big},
+        "kind": kind,
+        "score": str(a.get("score") or "0.0"),
+        "status": "ongoing" if ongoing else "released",
+        "episodes": total,
+        "episodes_aired": total,
+        "aired_on": (f"{year}-01-01" if year else ""),
+        "description": a.get("description") or "",
+        "genres": [{"name": g, "russian": g} for g in (a.get("genres") or [])],
+        "videos": [],
+        "source": "anilibria",
+    }
+
+
 JIKAN_ORDER = {
     "popularity": ("members", "desc"),
     "ranked": ("score", "desc"),
@@ -577,6 +654,36 @@ def _next_air_iso(day_name: str, time_str: str):
     return dt.replace(hour=hh, minute=mm, second=0, microsecond=0).isoformat()
 
 
+async def _anilibria_catalog(order: str, status: str, genre: str, search: str, limit: int):
+    limit = max(1, min(int(limit or 20), 50))
+    if order == "random":
+        data = await anilibria_get("/title/random")
+        if isinstance(data, dict) and data.get("id"):
+            return [normalize_anilibria(data)]
+        return []
+    if search:
+        data = await anilibria_get("/title/search", {"search": search, "limit": limit})
+    else:
+        data = await anilibria_get("/title/updates", {"limit": limit})
+    items = (data or {}).get("list") if isinstance(data, dict) else None
+    out = [normalize_anilibria(a) for a in (items or [])]
+    if status == "ongoing":
+        ongoing = [a for a in out if a.get("status") == "ongoing"]
+        if ongoing:
+            out = ongoing
+    return out
+
+
+async def _anilibria_detail(title: str):
+    if not title:
+        return None
+    data = await anilibria_get("/title/search", {"search": title, "limit": 1})
+    items = (data or {}).get("list") or []
+    if not items:
+        return None
+    return normalize_anilibria(items[0])
+
+
 @app.get("/api/animes")
 async def get_animes(order: str = "popularity", status: str = "", genre: str = "", search: str = "", limit: int = 20):
     params = {"order": order, "limit": limit}
@@ -586,16 +693,17 @@ async def get_animes(order: str = "popularity", status: str = "", genre: str = "
         params["genre"] = genre
     if search:
         params["search"] = search
+
+    # 1) Быстрый запрос к Shikimori (жёсткий таймаут 4 сек)
     data = await shiki_get("/animes", params)
     if isinstance(data, list) and data:
         return JSONResponse([normalize_shiki(a) for a in data])
 
-    # Резерв: Jikan
+    # 2) Резерв: Jikan (открытое API без токена)
     if order == "random":
         data = await jikan_get("/random/anime")
         if data and data.get("data"):
             return JSONResponse([normalize_jikan(data["data"])])
-        return JSONResponse([])
 
     jparams = {"limit": min(limit, 25), "sfw": "true"}
     if search:
@@ -616,17 +724,26 @@ async def get_animes(order: str = "popularity", status: str = "", genre: str = "
         jparams.pop("genres", None)
         data = await jikan_get("/anime", jparams)
         items = (data or {}).get("data") or []
-    return JSONResponse([normalize_jikan(a) for a in items])
+    if items:
+        return JSONResponse([normalize_jikan(a) for a in items])
+
+    # 3) Резерв: AniLibria (доступно из РФ, без токенов)
+    return JSONResponse(await _anilibria_catalog(order, status, genre, search, limit))
 
 
 @app.get("/api/animes/{anime_id}")
-async def get_anime_detail(anime_id: int):
+async def get_anime_detail(anime_id: int, title: str = ""):
     data = await shiki_get(f"/animes/{anime_id}")
     if isinstance(data, dict) and data.get("id"):
         return JSONResponse(normalize_shiki(data))
     data = await jikan_get(f"/anime/{anime_id}/full")
     if data and data.get("data"):
         return JSONResponse(normalize_jikan(data["data"]))
+    # Резерв: AniLibria (по названию, если клиент его передал)
+    lib = await _anilibria_detail(title)
+    if lib:
+        lib["id"] = anime_id
+        return JSONResponse(lib)
     return JSONResponse({})
 
 
@@ -644,7 +761,7 @@ async def get_calendar():
             })
         return JSONResponse(out)
 
-    # Резерв: Jikan (строим расписание из выходящих сейчас)
+    # Резерв 1: Jikan (строим расписание из выходящих сейчас)
     data = await jikan_get("/seasons/now", {"limit": 25, "sfw": "true"})
     items = (data or {}).get("data") or []
     out = []
@@ -654,6 +771,25 @@ async def get_calendar():
             "next_episode": a.get("episodes") or 1,
             "next_episode_at": _next_air_iso(b.get("day"), b.get("time")),
             "anime": normalize_jikan(a),
+        })
+    if out:
+        return JSONResponse(out)
+
+    # Резерв 2: AniLibria (последние обновления, доступно из РФ)
+    lib = await anilibria_get("/title/updates", {"limit": 24})
+    for a in ((lib or {}).get("list") or []):
+        ts = a.get("updated_at")
+        iso = None
+        try:
+            if ts:
+                iso = datetime.fromtimestamp(int(ts), tz=timezone.utc).isoformat()
+        except Exception:
+            iso = None
+        norm = normalize_anilibria(a)
+        out.append({
+            "next_episode": norm.get("episodes") or 1,
+            "next_episode_at": iso,
+            "anime": norm,
         })
     return JSONResponse(out)
 
@@ -714,32 +850,45 @@ async def _kodik_source(client, anime_id):
         return None
 
 
+def _ep_key(value):
+    try:
+        return float(value)
+    except Exception:
+        return 0.0
+
+
 async def _anilibria_source(client, title):
     if not title:
         return None
     try:
-        r = await client.get("https://api.anilibria.tv/v3/title/search",
-                             params={"search": title, "limit": 3})
+        r = await client.get(f"{ANILIBRIA_API}/title/search",
+                             params={"search": title, "limit": 5})
         lst = (r.json() or {}).get("list") or []
-        if not lst:
-            return None
-        t = lst[0]
-        player = t.get("player") or {}
-        host = player.get("host") or "cache.libria.fun"
-        eps_map = player.get("list") or {}
-        episodes = []
-        for ep_num, info in sorted(eps_map.items(), key=lambda x: float(x[0]) if x[0].replace('.', '', 1).isdigit() else 0):
-            hls = (info or {}).get("hls") or {}
-            stream = hls.get("fhd") or hls.get("hd") or hls.get("sd")
+    except Exception:
+        return None
+    if not lst:
+        return None
+    t = lst[0]
+    player = t.get("player") or {}
+    host = player.get("host") or "cache.libria.fun"
+    eps_map = player.get("list") or {}
+    episodes = []
+    if isinstance(eps_map, dict):
+        for ep_num, info in eps_map.items():
+            hls = (info or {}).get("hls")
+            stream = ""
+            if isinstance(hls, dict):
+                stream = hls.get("fhd") or hls.get("hd") or hls.get("sd") or ""
+            elif isinstance(hls, str):
+                stream = hls
             if stream:
                 url = stream if stream.startswith("http") else f"https://{host}{stream}"
                 episodes.append({"ep": ep_num, "url": url})
-        if not episodes:
-            return None
-        return {"id": "anilibria", "name": "AniLibria", "type": "hls", "episodes": episodes,
-                "dubs": [{"title": "AniLibria", "episodes": episodes}]}
-    except Exception:
+    episodes.sort(key=lambda e: _ep_key(e["ep"]))
+    if not episodes:
         return None
+    return {"id": "anilibria", "name": "AniLibria", "type": "hls", "episodes": episodes,
+            "dubs": [{"title": "AniLibria", "episodes": episodes}]}
 
 
 async def _alloha_source(client, anime_id):
